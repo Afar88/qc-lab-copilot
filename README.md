@@ -126,18 +126,25 @@ Tests verify unit conversion & messy COA parsing, Clean Pass, Multi-Batch Drift 
 
 ---
 
-## Free-Tier Deployment Guide
+## Free-Tier Deployment Guide (Render)
 
-1. **Database (Neon Free Tier):** Provision a Postgres database on Neon (`pgvector` extension is enabled automatically by `init_db()`) and copy `DATABASE_URL`.
-2. **Backend (Render Free Web Service):**
+Both the FastAPI backend and the React static frontend run on **Render Free Tier ($0)**:
+
+1. **Backend (Render Free Web Service):**
    - Root directory: `backend`
    - Build command: `pip install -r requirements.txt`
    - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - Env vars: `GEMINI_API_KEY`, `DATABASE_URL`, `CORS_ORIGINS=https://<your-vercel-app>.vercel.app`
-3. **Frontend (Vercel Free Tier):**
+   - Env vars: `GEMINI_API_KEY`, `CORS_ORIGINS=https://<your-frontend>.onrender.com`
+2. **Frontend (Render Free Static Site):**
    - Root directory: `frontend`
-   - Build command: `npm run build`, Output directory: `dist`
-   - Env var: `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
+   - Build command: `npm ci --include=dev && npm run build`
+   - Publish directory: `dist`
+   - Env var: `VITE_API_BASE_URL=https://<your-backend>.onrender.com`
+
+### Memory Persistence & Switching to `DATABASE_URL` (PostgreSQL + `pgvector`)
+
+- **Current live default (SQLite fallback):** When `DATABASE_URL` is unset, the backend uses a local SQLite database with exact 768-dim cosine vector similarity. On Render free-tier web services, the ephemeral filesystem **resets on service restarts or spin-down**, so new runs and sign-offs are cleared on restart. On every startup, FastAPI's lifespan hook automatically seeds all 8 HACCP SOP/CAPA vector documents and 7 historical dairy lots so the live demo works immediately from a cold start.
+- **Switching to persistent PostgreSQL + `pgvector` later:** Provision a free Postgres database (e.g. Neon), set a single environment variable `DATABASE_URL=postgresql://...` on the Render backend service, and redeploy. No code changes are needed — `StorageRepository.init_db()` automatically enables `CREATE EXTENSION IF NOT EXISTS vector`, creates the `pgvector` tables, and seeds the SOPs and historical lots idempotently.
 
 ---
 
