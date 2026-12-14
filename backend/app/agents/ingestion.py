@@ -65,6 +65,20 @@ async def run_ingestion_agent(
             {"fault": "simulate_malformed_ingestion_once", "repair_attempt": 2},
         )
 
+    # OCR path: images, and scanned PDFs whose text layer is empty, are sent to Gemini as inline data
+    mime = state.attachment_mime or ""
+    is_scanned_pdf = bool(state.attachment_base64) and mime == "application/pdf" and len(raw_text.strip()) < 20
+    ocr_mime = mime if (mime.startswith("image/") or is_scanned_pdf) else None
+    ocr_b64 = state.attachment_base64 if ocr_mime else None
+    if ocr_mime and not extracted:
+        emit(
+            NodeName.INGESTION.value,
+            "tool_called",
+            ("Scanned PDF has no text layer -> sending pages to Gemini for OCR extraction"
+             if is_scanned_pdf else "Image lab sheet -> sending to Gemini for OCR extraction"),
+            {"tool": "gemini_ocr", "mime": ocr_mime},
+        )
+
     # Use LLM extraction when unstructured text or image/PDF attachment is provided and no structured readings exist
     if not extracted and (raw_text or state.attachment_base64):
         try:
@@ -78,8 +92,8 @@ async def run_ingestion_agent(
                 system_prompt=INGESTION_SYSTEM_PROMPT,
                 user_prompt=user_prompt,
                 faults=state.fault_injection,
-                inline_base64=state.attachment_base64 if state.attachment_mime and state.attachment_mime.startswith("image/") else None,
-                inline_mime=state.attachment_mime if state.attachment_mime and state.attachment_mime.startswith("image/") else None,
+                inline_base64=ocr_b64,
+                inline_mime=ocr_mime,
                 on_event=lambda etype, msg, det: emit(NodeName.INGESTION.value, etype, msg, det),
             )
             state.ingestion_model = res.model_used

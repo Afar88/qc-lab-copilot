@@ -293,3 +293,49 @@ def test_fastapi_endpoints_upload_signoff_and_exports(test_client):
     assert exp_pdf.status_code == 200
     assert exp_pdf.headers["content-type"] == "application/pdf"
     assert exp_pdf.content.startswith(b"%PDF")
+
+
+@pytest.mark.asyncio
+async def test_scanned_pdf_without_text_layer_is_sent_to_gemini_for_ocr(temp_settings, monkeypatch):
+    import base64
+    import io
+
+    from pypdf import PdfWriter
+
+    from app.agents.ingestion import run_ingestion_agent
+    from app.models import RunState
+
+    buf = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)  # image-only scan: no text layer
+    writer.write(buf)
+    pdf_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    settings_with_key = Settings(
+        database_url="",
+        sqlite_path=temp_settings.sqlite_path,
+        gemini_api_key="test-fake-key",
+    )
+    client = GeminiLLMClient(settings_with_key)
+    seen: dict[str, object] = {}
+
+    async def fake_call_gemini(self, model, system_prompt, user_prompt, inline_base64=None, inline_mime=None):
+        seen["mime"] = inline_mime
+        seen["has_data"] = bool(inline_base64)
+        return {"readings": [{"name": "pH", "value": 6.7, "unit": "pH", "method": None}]}
+
+    monkeypatch.setattr(GeminiLLMClient, "_call_gemini", fake_call_gemini)
+
+    events: list[tuple[str, dict]] = []
+    state = RunState(
+        run_id="ocr-test",
+        lot_id="LOT-OCR-1",
+        product_code="uht_whole_milk",
+        attachment_base64=pdf_b64,
+        attachment_mime="application/pdf",
+    )
+    state = await run_ingestion_agent(state, client, lambda node, etype, msg, det: events.append((etype, det)))
+
+    assert seen == {"mime": "application/pdf", "has_data": True}
+    assert any(det.get("tool") == "gemini_ocr" for _, det in events)
+    assert state.normalized_analytes, "OCR readings should flow into normalization"
