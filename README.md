@@ -131,7 +131,7 @@ Open `http://localhost:5173` (Vite proxies `/api/*` to `http://127.0.0.1:8000`).
 cd backend
 .venv/bin/pytest -v
 ```
-Verified **9/9 tests passing** covering deterministic unit conversion & messy COA parsing, Clean Pass, Multi-Batch Drift Warning, Critical Reject, Reviewer Rejection & Revision Loop, Safety Floor blocking hallucinated `PASS`, Total LLM Outage safe `HOLD`, Primary 429 Model Fallback, and FastAPI upload/checkpoint/sign-off/JSON/PDF endpoints.
+Verified **10/10 tests passing** covering deterministic unit conversion & messy COA parsing, Clean Pass, Multi-Batch Drift Warning, Critical Reject, Reviewer Rejection & Revision Loop, Safety Floor blocking hallucinated `PASS`, Total LLM Outage safe `HOLD`, Primary 429 Model Fallback, FastAPI upload/checkpoint/sign-off/JSON/PDF endpoints, and OCR of scanned (image-only) PDFs.
 
 ### 4. Environment Variables
 
@@ -166,7 +166,7 @@ All core state-graph orchestration, agent logic, deterministic QC tools, storage
 - **Pydantic v2** & **pydantic-settings** — strict schema validation and configuration.
 - **HTTPX** — async HTTP client for Gemini REST calls.
 - **psycopg (v3)** & **pgvector** — PostgreSQL and vector similarity driver.
-- **pypdf** — deterministic PDF text extraction for uploaded COAs.
+- **pypdf** — deterministic PDF text extraction for uploaded COAs; scanned PDFs with no text layer fall back to Gemini OCR.
 - **ReportLab** — deterministic PDF audit packet generation.
 - **pytest** & **pytest-asyncio** — automated backend test suite.
 - **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and **Lucide React** — frontend UI and icons.
