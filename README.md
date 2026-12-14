@@ -4,7 +4,7 @@
 
 - **Live App:** https://qc-lab-copilot.onrender.com
 - **API Health:** https://qc-lab-copilot-api.onrender.com/api/health
-- **Demo Video Kit:** [Walkthrough Script](docs/DEMO_SCRIPT.md) · [Silent Screen Recording (MP4)](docs/demo/qc-lab-copilot-walkthrough.mp4) · [Devpost Draft](docs/SUBMISSION.md)
+- **Demo Video Kit:** [Walkthrough Script](./docs/DEMO_SCRIPT.md) · [Narrated Walkthrough Video (MP4, 2:58 with captions)](./docs/demo/qc-lab-copilot-walkthrough.mp4) · [Devpost Draft](./docs/SUBMISSION.md)
 
 ---
 
