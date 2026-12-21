@@ -1,0 +1,16 @@
+name: Keep backend warm
+
+# The Render free-tier services spin down after ~15 minutes idle and take
+# 30-50 seconds to wake, which a judge hitting the demo cold would feel.
+# Ping the health endpoint and the frontend on a schedule so both stay warm.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -sf -m 60 https://qc-lab-copilot-api.onrender.com/api/health
+      - run: curl -sf -m 30 -o /dev/null https://qc-lab-copilot.onrender.com
